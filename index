@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Stok & Keuangan Toko</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: var(--dark);
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        header h1 {
+            text-align: center;
+            font-size: 2.2rem;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        
+        .card h3 {
+            margin-bottom: 10px;
+            font-size: 1rem;
+            color: #7f8c8d;
+        }
+        
+        .card .value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        .card.total-stok .value {
+            color: var(--primary);
+        }
+        
+        .card.pendapatan .value {
+            color: var(--success);
+        }
+        
+        .card.pengeluaran .value {
+            color: var(--danger);
+        }
+        
+        .card.saldo .value {
+            color: var(--warning);
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .tab.active {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .tab:hover:not(.active) {
+            background-color: var(--light);
+        }
+        
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 30px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        table th, table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        table th {
+            background-color: var(--light);
+            font-weight: 600;
+        }
+        
+        table tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .actions button {
+            padding: 5px 10px;
+            font-size: 0.85rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+        
+        .backup-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .card .value {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Manajemen Stok & Keuangan Toko</h1>
+            <p style="text-align: center; margin-top: 10px; opacity: 0.8;">Data disimpan secara lokal di browser Anda</p>
+        </header>
+        
+        <div class="dashboard">
+            <div class="card total-stok">
+                <h3>Total Stok Barang</h3>
+                <div class="value" id="total-stok">0</div>
+            </div>
+            <div class="card pendapatan">
+                <h3>Total Pendapatan</h3>
+                <div class="value" id="total-pendapatan">Rp 0</div>
+            </div>
+            <div class="card pengeluaran">
+                <h3>Total Pengeluaran</h3>
+                <div class="value" id="total-pengeluaran">Rp 0</div>
+            </div>
+            <div class="card saldo">
+                <h3>Saldo Bersih</h3>
+                <div class="value" id="saldo-bersih">Rp 0</div>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="stok">Kelola Stok</div>
+            <div class="tab" data-tab="transaksi">Transaksi Keuangan</div>
+            <div class="tab" data-tab="riwayat">Riwayat Stok</div>
+            <div class="tab" data-tab="laporan">Laporan Keuangan</div>
+            <div class="tab" data-tab="backup">Backup Data</div>
+        </div>
+        
+        <!-- Tab Kelola Stok -->
+        <div class="tab-content active" id="stok">
+            <h2>Kelola Stok Barang</h2>
+            <form id="form-stok">
+                <div class="form-group">
+                    <label for="nama-barang">Nama Barang</label>
+                    <input type="text" id="nama-barang" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="stok-awal">Stok Awal</label>
+                    <input type="number" id="stok-awal" class="form-control" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="harga-beli">Harga Beli (per unit)</label>
+                    <input type="number" id="harga-beli" class="form-control" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="harga-jual">Harga Jual (per unit)</label>
+                    <input type="number" id="harga-jual" class="form-control" min="0" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Tambah Barang</button>
+            </form>
+            
+            <h3 style="margin-top: 30px;">Daftar Barang</h3>
+            <div id="daftar-barang">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama Barang</th>
+                            <th>Stok</th>
+                            <th>Harga Beli</th>
+                            <th>Harga Jual</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="barang-list">
+                        <!-- Data barang akan dimasukkan di sini -->
+                    </tbody>
+                </table>
+                <div id="empty-barang" class="empty-state">
+                    <i>📦</i>
+                    <p>Belum ada barang yang ditambahkan</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tab Transaksi Keuangan -->
+        <div class="tab-content" id="transaksi">
+            <h2>Transaksi Keuangan</h2>
+            <div style="display: flex; gap: 20px; margin-bottom: 20px;">
+                <button class="btn btn-success" id="btn-pendapatan">Tambah Pendapatan</button>
+                <button class="btn btn-danger" id="btn-pengeluaran">Tambah Pengeluaran</button>
+            </div>
+            
+            <!-- Form Pendapatan -->
+            <form id="form-pendapatan" style="display: none;">
+                <div class="form-group">
+                    <label for="sumber-pendapatan">Sumber Pendapatan</label>
+                    <input type="text" id="sumber-pendapatan" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="jumlah-pendapatan">Jumlah Pendapatan</label>
+                    <input type="number" id="jumlah-pendapatan" class="form-control" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="keterangan-pendapatan">Keterangan</label>
+                    <textarea id="keterangan-pendapatan" class="form-control" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-success">Simpan Pendapatan</button>
+            </form>
+            
+            <!-- Form Pengeluaran -->
+            <form id="form-pengeluaran" style="display: none;">
+                <div class="form-group">
+                    <label for="sumber-pengeluaran">Sumber Pengeluaran</label>
+                    <input type="text" id="sumber-pengeluaran" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="jumlah-pengeluaran">Jumlah Pengeluaran</label>
+                    <input type="number" id="jumlah-pengeluaran" class="form-control" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="keterangan-pengeluaran">Keterangan</label>
+                    <textarea id="keterangan-pengeluaran" class="form-control" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger">Simpan Pengeluaran</button>
+            </form>
+            
+            <h3 style="margin-top: 30px;">Riwayat Transaksi</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Jenis</th>
+                        <th>Sumber</th>
+                        <th>Jumlah</th>
+                        <th>Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody id="transaksi-list">
+                    <!-- Data transaksi akan dimasukkan di sini -->
+                </tbody>
+            </table>
+            <div id="empty-transaksi" class="empty-state">
+                <i>💰</i>
+                <p>Belum ada transaksi yang dicatat</p>
+            </div>
+        </div>
+        
+        <!-- Tab Riwayat Stok -->
+        <div class="tab-content" id="riwayat">
+            <h2>Riwayat Stok Barang</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Barang</th>
+                        <th>Jenis</th>
+                        <th>Jumlah</th>
+                        <th>Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody id="riwayat-stok-list">
+                    <!-- Data riwayat stok akan dimasukkan di sini -->
+                </tbody>
+            </table>
+            <div id="empty-riwayat" class="empty-state">
+                <i>📊</i>
+                <p>Belum ada riwayat stok</p>
+            </div>
+        </div>
+        
+        <!-- Tab Laporan Keuangan -->
+        <div class="tab-content" id="laporan">
+            <h2>Laporan Keuangan</h2>
+            <div class="card" style="margin-bottom: 20px;">
+                <h3>Ringkasan Bulan Ini</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+                    <div>
+                        <strong>Pendapatan:</strong> <span id="laporan-pendapatan">Rp 0</span>
+                    </div>
+                    <div>
+                        <strong>Pengeluaran:</strong> <span id="laporan-pengeluaran">Rp 0</span>
+                    </div>
+                    <div>
+                        <strong>Laba/Rugi:</strong> <span id="laporan-laba">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tab Backup Data -->
+        <div class="tab-content" id="backup">
+            <h2>Backup dan Restore Data</h2>
+            <div class="backup-section">
+                <h3>Backup Data</h3>
+                <p>Unduh data toko Anda untuk disimpan sebagai backup:</p>
+                <button class="btn btn-primary" id="btn-backup">Download Backup</button>
+            </div>
+            
+            <div class="backup-section">
+                <h3>Restore Data</h3>
+                <p>Upload file backup untuk mengembalikan data:</p>
+                <input type="file" id="file-restore" accept=".json" class="form-control" style="margin-bottom: 10px;">
+                <button class="btn btn-success" id="btn-restore">Restore Data</button>
+            </div>
+            
+            <div class="backup-section">
+                <h3>Reset Data</h3>
+                <p>Hapus semua data toko (tindakan ini tidak dapat dibatalkan):</p>
+                <button class="btn btn-danger" id="btn-reset">Reset Semua Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data aplikasi
+        let dataBarang = [];
+        let dataTransaksi = [];
+        let dataRiwayatStok = [];
+        
+        // DOM Elements
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        
+        // Fungsi untuk menyimpan data ke localStorage
+        function simpanData() {
+            const data = {
+                barang: dataBarang,
+                transaksi: dataTransaksi,
+                riwayatStok: dataRiwayatStok,
+                timestamp: new Date().toISOString()
+            };
+            localStorage.setItem('tokoData', JSON.stringify(data));
+        }
+        
+        // Fungsi untuk memuat data dari localStorage
+        function muatData() {
+            const dataTersimpan = localStorage.getItem('tokoData');
+            if (dataTersimpan) {
+                const data = JSON.parse(dataTersimpan);
+                dataBarang = data.barang || [];
+                dataTransaksi = data.transaksi || [];
+                dataRiwayatStok = data.riwayatStok || [];
+                return true;
+            }
+            return false;
+        }
+        
+        // Fungsi untuk mengubah tab
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.getAttribute('data-tab');
+                
+                // Hapus kelas active dari semua tab dan konten
+                tabs.forEach(t => t.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                
+                // Tambah kelas active ke tab dan konten yang dipilih
+                tab.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // Form Stok Barang
+        document.getElementById('form-stok').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const namaBarang = document.getElementById('nama-barang').value;
+            const stokAwal = parseInt(document.getElementById('stok-awal').value);
+            const hargaBeli = parseInt(document.getElementById('harga-beli').value);
+            const hargaJual = parseInt(document.getElementById('harga-jual').value);
+            
+            // Tambah barang baru
+            const barangBaru = {
+                id: Date.now(),
+                nama: namaBarang,
+                stok: stokAwal,
+                hargaBeli: hargaBeli,
+                hargaJual: hargaJual
+            };
+            
+            dataBarang.push(barangBaru);
+            
+            // Tambah ke riwayat stok
+            const riwayatStok = {
+                id: Date.now(),
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                barang: namaBarang,
+                jenis: 'Stok Masuk',
+                jumlah: stokAwal,
+                keterangan: 'Stok awal'
+            };
+            
+            dataRiwayatStok.push(riwayatStok);
+            
+            // Simpan ke localStorage
+            simpanData();
+            
+            // Reset form
+            this.reset();
+            
+            // Update tampilan
+            updateDaftarBarang();
+            updateDashboard();
+            updateRiwayatStok();
+            
+            alert('Barang berhasil ditambahkan!');
+        });
+        
+        // Form Pendapatan
+        document.getElementById('btn-pendapatan').addEventListener('click', function() {
+            document.getElementById('form-pendapatan').style.display = 'block';
+            document.getElementById('form-pengeluaran').style.display = 'none';
+        });
+        
+        document.getElementById('form-pendapatan').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const sumber = document.getElementById('sumber-pendapatan').value;
+            const jumlah = parseInt(document.getElementById('jumlah-pendapatan').value);
+            const keterangan = document.getElementById('keterangan-pendapatan').value;
+            
+            // Tambah transaksi pendapatan
+            const transaksi = {
+                id: Date.now(),
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                jenis: 'Pendapatan',
+                sumber: sumber,
+                jumlah: jumlah,
+                keterangan: keterangan
+            };
+            
+            dataTransaksi.push(transaksi);
+            
+            // Simpan ke localStorage
+            simpanData();
+            
+            // Reset form
+            this.reset();
+            this.style.display = 'none';
+            
+            // Update tampilan
+            updateTransaksiList();
+            updateDashboard();
+            
+            alert('Pendapatan berhasil dicatat!');
+        });
+        
+        // Form Pengeluaran
+        document.getElementById('btn-pengeluaran').addEventListener('click', function() {
+            document.getElementById('form-pengeluaran').style.display = 'block';
+            document.getElementById('form-pendapatan').style.display = 'none';
+        });
+        
+        document.getElementById('form-pengeluaran').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const sumber = document.getElementById('sumber-pengeluaran').value;
+            const jumlah = parseInt(document.getElementById('jumlah-pengeluaran').value);
+            const keterangan = document.getElementById('keterangan-pengeluaran').value;
+            
+            // Tambah transaksi pengeluaran
+            const transaksi = {
+                id: Date.now(),
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                jenis: 'Pengeluaran',
+                sumber: sumber,
+                jumlah: jumlah,
+                keterangan: keterangan
+            };
+            
+            dataTransaksi.push(transaksi);
+            
+            // Simpan ke localStorage
+            simpanData();
+            
+            // Reset form
+            this.reset();
+            this.style.display = 'none';
+            
+            // Update tampilan
+            updateTransaksiList();
+            updateDashboard();
+            
+            alert('Pengeluaran berhasil dicatat!');
+        });
+        
+        // Backup Data
+        document.getElementById('btn-backup').addEventListener('click', function() {
+            const data = {
+                barang: dataBarang,
+                transaksi: dataTransaksi,
+                riwayatStok: dataRiwayatStok,
+                timestamp: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup-toko-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('Backup data berhasil diunduh!');
+        });
+        
+        // Restore Data
+        document.getElementById('btn-restore').addEventListener('click', function() {
+            const fileInput = document.getElementById('file-restore');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Pilih file backup terlebih dahulu!');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (confirm('Apakah Anda yakin ingin restore data? Data saat ini akan diganti.')) {
+                        dataBarang = data.barang || [];
+                        dataTransaksi = data.transaksi || [];
+                        dataRiwayatStok = data.riwayatStok || [];
+                        
+                        // Simpan ke localStorage
+                        simpanData();
+                        
+                        // Update tampilan
+                        updateDaftarBarang();
+                        updateTransaksiList();
+                        updateRiwayatStok();
+                        updateDashboard();
+                        
+                        alert('Data berhasil di-restore!');
+                        fileInput.value = '';
+                    }
+                } catch (error) {
+                    alert('File backup tidak valid!');
+                    console.error(error);
+                }
+            };
+            reader.readAsText(file);
+        });
+        
+        // Reset Data
+        document.getElementById('btn-reset').addEventListener('click', function() {
+            if (confirm('APAKAH ANDA YAKIN INGIN MENGHAPUS SEMUA DATA?\nTindakan ini tidak dapat dibatalkan!')) {
+                dataBarang = [];
+                dataTransaksi = [];
+                dataRiwayatStok = [];
+                
+                // Hapus dari localStorage
+                localStorage.removeItem('tokoData');
+                
+                // Update tampilan
+                updateDaftarBarang();
+                updateTransaksiList();
+                updateRiwayatStok();
+                updateDashboard();
+                
+                alert('Semua data berhasil direset!');
+            }
+        });
+        
+        // Fungsi untuk update daftar barang
+        function updateDaftarBarang() {
+            const barangList = document.getElementById('barang-list');
+            const emptyBarang = document.getElementById('empty-barang');
+            
+            if (dataBarang.length === 0) {
+                barangList.innerHTML = '';
+                emptyBarang.style.display = 'block';
+                return;
+            }
+            
+            emptyBarang.style.display = 'none';
+            barangList.innerHTML = '';
+            
+            dataBarang.forEach(barang => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${barang.nama}</td>
+                    <td>${barang.stok}</td>
+                    <td>Rp ${barang.hargaBeli.toLocaleString('id-ID')}</td>
+                    <td>Rp ${barang.hargaJual.toLocaleString('id-ID')}</td>
+                    <td class="actions">
+                        <button class="btn btn-primary" onclick="tambahStok(${barang.id})">+ Stok</button>
+                        <button class="btn btn-danger" onclick="kurangiStok(${barang.id})">- Stok</button>
+                        <button class="btn btn-danger" onclick="hapusBarang(${barang.id})">Hapus</button>
+                    </td>
+                `;
+                barangList.appendChild(row);
+            });
+        }
+        
+        // Fungsi untuk update daftar transaksi
+        function updateTransaksiList() {
+            const transaksiList = document.getElementById('transaksi-list');
+            const emptyTransaksi = document.getElementById('empty-transaksi');
+            
+            if (dataTransaksi.length === 0) {
+                transaksiList.innerHTML = '';
+                emptyTransaksi.style.display = 'block';
+                return;
+            }
+            
+            emptyTransaksi.style.display = 'none';
+            transaksiList.innerHTML = '';
+            
+            // Urutkan transaksi berdasarkan tanggal (terbaru di atas)
+            const transaksiTerurut = [...dataTransaksi].sort((a, b) => b.id - a.id);
+            
+            transaksiTerurut.forEach(transaksi => {
+                const row = document.createElement('tr');
+                const jenisClass = transaksi.jenis === 'Pendapatan' ? 'success' : 'danger';
+                
+                row.innerHTML = `
+                    <td>${transaksi.tanggal}</td>
+                    <td><span style="color: ${transaksi.jenis === 'Pendapatan' ? 'green' : 'red'}; font-weight: bold">${transaksi.jenis}</span></td>
+                    <td>${transaksi.sumber}</td>
+                    <td>Rp ${transaksi.jumlah.toLocaleString('id-ID')}</td>
+                    <td>${transaksi.keterangan || '-'}</td>
+                `;
+                transaksiList.appendChild(row);
+            });
+        }
+        
+        // Fungsi untuk update riwayat stok
+        function updateRiwayatStok() {
+            const riwayatStokList = document.getElementById('riwayat-stok-list');
+            const emptyRiwayat = document.getElementById('empty-riwayat');
+            
+            if (dataRiwayatStok.length === 0) {
+                riwayatStokList.innerHTML = '';
+                emptyRiwayat.style.display = 'block';
+                return;
+            }
+            
+            emptyRiwayat.style.display = 'none';
+            riwayatStokList.innerHTML = '';
+            
+            // Urutkan riwayat berdasarkan tanggal (terbaru di atas)
+            const riwayatTerurut = [...dataRiwayatStok].sort((a, b) => b.id - a.id);
+            
+            riwayatTerurut.forEach(riwayat => {
+                const row = document.createElement('tr');
+                const jenisClass = riwayat.jenis === 'Stok Masuk' ? 'success' : 'danger';
+                
+                row.innerHTML = `
+                    <td>${riwayat.tanggal}</td>
+                    <td>${riwayat.barang}</td>
+                    <td><span style="color: ${riwayat.jenis === 'Stok Masuk' ? 'green' : 'red'}; font-weight: bold">${riwayat.jenis}</span></td>
+                    <td>${riwayat.jumlah}</td>
+                    <td>${riwayat.keterangan || '-'}</td>
+                `;
+                riwayatStokList.appendChild(row);
+            });
+        }
+        
+        // Fungsi untuk update dashboard
+        function updateDashboard() {
+            // Hitung total stok
+            const totalStok = dataBarang.reduce((total, barang) => total + barang.stok, 0);
+            document.getElementById('total-stok').textContent = totalStok;
+            
+            // Hitung total pendapatan
+            const totalPendapatan = dataTransaksi
+                .filter(t => t.jenis === 'Pendapatan')
+                .reduce((total, t) => total + t.jumlah, 0);
+            document.getElementById('total-pendapatan').textContent = `Rp ${totalPendapatan.toLocaleString('id-ID')}`;
+            
+            // Hitung total pengeluaran
+            const totalPengeluaran = dataTransaksi
+                .filter(t => t.jenis === 'Pengeluaran')
+                .reduce((total, t) => total + t.jumlah, 0);
+            document.getElementById('total-pengeluaran').textContent = `Rp ${totalPengeluaran.toLocaleString('id-ID')}`;
+            
+            // Hitung saldo bersih
+            const saldoBersih = totalPendapatan - totalPengeluaran;
+            document.getElementById('saldo-bersih').textContent = `Rp ${saldoBersih.toLocaleString('id-ID')}`;
+            
+            // Update laporan keuangan
+            document.getElementById('laporan-pendapatan').textContent = `Rp ${totalPendapatan.toLocaleString('id-ID')}`;
+            document.getElementById('laporan-pengeluaran').textContent = `Rp ${totalPengeluaran.toLocaleString('id-ID')}`;
+            document.getElementById('laporan-laba').textContent = `Rp ${saldoBersih.toLocaleString('id-ID')}`;
+        }
+        
+        // Fungsi untuk menambah stok barang
+        function tambahStok(id) {
+            const barang = dataBarang.find(b => b.id === id);
+            if (!barang) return;
+            
+            const jumlah = parseInt(prompt(`Masukkan jumlah stok masuk untuk ${barang.nama}:`, '0'));
+            
+            if (isNaN(jumlah) || jumlah <= 0) {
+                alert('Jumlah stok harus angka positif!');
+                return;
+            }
+            
+            // Update stok barang
+            barang.stok += jumlah;
+            
+            // Tambah ke riwayat stok
+            const riwayatStok = {
+                id: Date.now(),
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                barang: barang.nama,
+                jenis: 'Stok Masuk',
+                jumlah: jumlah,
+                keterangan: 'Tambah stok'
+            };
+            
+            dataRiwayatStok.push(riwayatStok);
+            
+            // Simpan ke localStorage
+            simpanData();
+            
+            // Update tampilan
+            updateDaftarBarang();
+            updateRiwayatStok();
+            updateDashboard();
+            
+            alert(`Stok ${barang.nama} berhasil ditambah ${jumlah} unit!`);
+        }
+        
+        // Fungsi untuk mengurangi stok barang
+        function kurangiStok(id) {
+            const barang = dataBarang.find(b => b.id === id);
+            if (!barang) return;
+            
+            const jumlah = parseInt(prompt(`Masukkan jumlah stok keluar untuk ${barang.nama}:`, '0'));
+            
+            if (isNaN(jumlah) || jumlah <= 0) {
+                alert('Jumlah stok harus angka positif!');
+                return;
+            }
+            
+            if (jumlah > barang.stok) {
+                alert(`Stok ${barang.nama} tidak cukup! Stok tersedia: ${barang.stok}`);
+                return;
+            }
+            
+            // Update stok barang
+            barang.stok -= jumlah;
+            
+            // Tambah ke riwayat stok
+            const riwayatStok = {
+                id: Date.now(),
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                barang: barang.nama,
+                jenis: 'Stok Keluar',
+                jumlah: jumlah,
+                keterangan: 'Kurangi stok'
+            };
+            
+            dataRiwayatStok.push(riwayatStok);
+            
+            // Simpan ke localStorage
+            simpanData();
+            
+            // Update tampilan
+            updateDaftarBarang();
+            updateRiwayatStok();
+            updateDashboard();
+            
+            alert(`Stok ${barang.nama} berhasil dikurangi ${jumlah} unit!`);
+        }
+        
+        // Fungsi untuk menghapus barang
+        function hapusBarang(id) {
+            if (!confirm('Apakah Anda yakin ingin menghapus barang ini?')) {
+                return;
+            }
+            
+            dataBarang = dataBarang.filter(b => b.id !== id);
+            
+            // Simpan ke localStorage
+            simpanData();
+            
+            // Update tampilan
+            updateDaftarBarang();
+            updateDashboard();
+            
+            alert('Barang berhasil dihapus!');
+        }
+        
+        // Inisialisasi aplikasi
+        function initApp() {
+            // Muat data dari localStorage
+            const dataDimuat = muatData();
+            
+            updateDaftarBarang();
+            updateTransaksiList();
+            updateRiwayatStok();
+            updateDashboard();
+            
+            if (dataDimuat) {
+                console.log('Data berhasil dimuat dari localStorage');
+            }
+        }
+        
+        // Jalankan aplikasi saat halaman dimuat
+        window.onload = initApp;
+    </script>
+</body>
+</html>
